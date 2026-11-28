@@ -35,8 +35,9 @@ def processImages(ref_images: list[ImageInput], search_images: list[ImageInput],
                 },
                 format=ImageSearchResult.model_json_schema()
             )
-            result = ImageSearchResult.model_validate_json(response.message.content)
-            results.append(ImageOutput(search.name, result).json())
+            if (response.done):
+                result = ImageSearchResult.model_validate_json(response.message.content)
+                results.append(ImageOutput(search.name, result).json())
         return {
             "data": results
         }

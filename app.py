@@ -46,7 +46,7 @@ def vision():
         )
     except Exception as e:
         print(repr(e))
-        make_error(500, description='Váratlan hiba történt!')
+        return make_error(500, description='Váratlan hiba lépett fel!')
 
     #teszt értékek
         
