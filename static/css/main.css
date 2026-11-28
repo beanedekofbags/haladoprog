@@ -273,8 +273,8 @@ hr {
     width: 80%;
     border: none;
     border-top: 2px solid rgba(0, 0, 0, 0.4);
-    margin-top: 32px;
-    margin-bottom: 32px;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
 #submit-area {
@@ -478,16 +478,6 @@ form input[type="submit"]:enabled:active {
         font-size: xx-large;
         font-weight: 900;
     }
-}
-
-.txt-sm {
-    font-size: small;
-}
-.txt-md {
-    font-size: medium;
-}
-.txt-lg {
-    font-size: large;
 }
 
 @keyframes spin { 

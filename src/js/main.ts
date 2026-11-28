@@ -11,6 +11,7 @@ import { TimeoutAnimation } from "./classes/TimeoutAnimation.js";
 let errorAnim: { [id: string]: Animation } = {}
 let throbberAnim: Animation | undefined;
 let resultAnim: { [id: string]: Animation } = {}
+let scrollAnim: Animation | undefined;
 
 const errorAnimDuration = 600;
 const throbberPopDuration = 300;
@@ -29,6 +30,7 @@ window.onload = function() {
     
     // submit rész
     let txtError = get('txt-error') as HTMLParagraphElement;
+    txtError.textContent = "..."
     txtError.classList.add('invisible');
     
     let loading = get('loading')!;
@@ -39,10 +41,12 @@ window.onload = function() {
     
     // eredmény rész
     let btnResults = new ArrowButton(-90); // lenyíló menühöz
+    let resultsContainer = get('results-container')!;
     let resultsBox = get('results-box')!;
+    let resultsContent = get('results-content')!;
     btnResults.toggle(false);
     btnResults.create(get('btn-results-wrapper')!);
-    resultsBox.classList.toggle('invisible', true);
+    resultsBox.classList.add('invisible');
     
     // eredmény tartalma
     let img3 = new ImageList(3, 'Nincs megjelenítendő kép').create(get('results-img-wrapper')!);
@@ -71,8 +75,8 @@ window.onload = function() {
         imgSubmit.value = ''
         imgSubmit.disabled = true;
         imgSubmit.classList.remove('error');
-        loading.classList.toggle('invisible', false);
-        txtError.classList.toggle('invisible', true);
+        loading.classList.remove('invisible');
+        txtError.classList.add('invisible');
         
         throbberAnim?.cancel();
         throbberAnim = loading.animate([
@@ -83,6 +87,7 @@ window.onload = function() {
             easing: easings.exponential.out
         });
         
+        let ok = true;
         try {
             // adatok átadása, lekérése
             let res = await fetch(
@@ -93,9 +98,10 @@ window.onload = function() {
             );
             const json = await res.json();
             if (!res.ok) {
+                ok = false;
                 throw new Error(json.description);
             }
-            
+            ok = true;
             btnResults.toggle(true);
             if (json.data) {
                 imageSearchResult = json.data;
@@ -105,8 +111,12 @@ window.onload = function() {
                 
                 // animálja az értéket ha már meg van nyitva az eredmény menü
                 visitedResults = [];
-                if (btnResultsOn) {
+                if (btnResultsShow) {
                     animateResults(imageSearchResult![img3.page]);
+                }
+                else {
+                    btnResultsShow = true;
+                    resultsToggle();
                 }
                 
                 // letöltési link
@@ -116,7 +126,7 @@ window.onload = function() {
                 btnDownload.download = 'results.json';
             }
             if (imageSearchResult === null || imageSearchResult?.length === 0) {
-                btnResultsOn = false;
+                btnResultsShow = false;
                 resultsToggle();
             }
         }
@@ -138,7 +148,7 @@ window.onload = function() {
             txtError.textContent = error.message;
         }
         
-        txtError.classList.toggle('invisible', false);
+        txtError.classList.toggle('invisible', ok);
         throbberAnim?.cancel()
         throbberAnim = loading.animate([
             { transform: 'scale(0%)', offset: 1.0 }
@@ -147,13 +157,13 @@ window.onload = function() {
             easing: easings.exponential.in
         })
         throbberAnim.onfinish = () => {
-            loading.classList.toggle('invisible', true);
+            loading.classList.add('invisible');
             imgSubmit.value = submitText;
             imgSubmit.disabled = false;
         }
     }
     
-    let btnResultsOn = false;
+    let btnResultsShow = false;
     let paddingTop = resultsBox.style.paddingTop;
     let paddingBottom = resultsBox.style.paddingBottom;
     
@@ -192,14 +202,18 @@ window.onload = function() {
         animateResults(r);
     })
     
+    let resultsStyles = window.getComputedStyle(resultsBox);
     let resultsToggle = () => {
         
-        btnResults.setDirection(btnResultsOn ? 90 : -90); // irányt vált; szintén megoldhattam volna CSS-el de mostmár így marad
+        btnResults.setDirection(btnResultsShow ? 90 : -90); // irányt vált; szintén megoldhattam volna CSS-el de mostmár így marad
+        
+        resultAnim['fade']?.pause();
+        resultAnim['height']?.pause();
         
         resultAnim['height'] = resultsBox.animate([
-            { paddingTop: `${btnResultsOn ? paddingTop : 0}px`, offset: 1.0 },
-            { paddingBottom: `${btnResultsOn ? paddingBottom : 0}px`, offset: 1.0 },
-            { gridTemplateRows: `${btnResultsOn ? 1 : 0}fr`, offset: 1.0 }
+            { paddingTop: `${btnResultsShow ? paddingTop : 0}px`, offset: 1.0 },
+            { paddingBottom: `${btnResultsShow ? paddingBottom : 0}px`, offset: 1.0 },
+            { gridTemplateRows: `${btnResultsShow ? 1 : 0}fr`, offset: 1.0 }
         ], {
             duration: resultsShowDuration,
             easing: easings.exponential.out,
@@ -207,28 +221,34 @@ window.onload = function() {
         });
         
         resultAnim['fade'] = resultsBox.animate([
-            { opacity: `${btnResultsOn ? 100 : 0}%`, offset: 1.0 },
+            { opacity: `${btnResultsShow ? 100 : 0}%`, offset: 1.0 },
         ], {
             duration: resultsShowDuration,
-            easing: btnResultsOn ? easings.exponential.out : easings.exponential.in,
+            easing: btnResultsShow ? easings.exponential.out : easings.exponential.in,
             fill: "forwards"
         });
         
-        if (btnResultsOn) {
-            resultsBox.classList.toggle('invisible', false);
+        if (btnResultsShow) {
+            resultsBox.classList.remove('invisible');
             let r = imageSearchResult![img3.page];
-            imgTitle.textContent = `${r.name}`
+            imgTitle.textContent = `${r.name}`;
+            
             animateResults(r);
+            
+            let scroll = resultsBox.scrollHeight;
+            document.documentElement.style.height = `calc(100% + ${scroll}px)`;
+            resultsContainer.scrollIntoView({ behavior: "smooth" });
         }
         else {
+            document.documentElement.style.height = `auto`;
             resultAnim['fade'].onfinish = () => {
-                resultsBox.classList.toggle('invisible', true);
+                resultsBox.classList.add('invisible');
             }
         }
     }
     
     btnResults.button.onclick = () => {
-        btnResultsOn = !btnResultsOn && imageSearchResult !== null; // kikapcsolva marad ha nincs adat
+        btnResultsShow = !btnResultsShow && imageSearchResult !== null; // kikapcsolva marad ha nincs adat
         resultsToggle();
     };
 }
