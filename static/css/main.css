@@ -281,14 +281,18 @@ hr {
     margin-top: 40px;
 }
 
-#txt-error {
+#txt-message {
+    color: rgb(35, 35, 39);
     font-size: small;
-    color: rgb(179, 25, 58);
     margin-top: 25px;
     margin-bottom: 5px;
     text-shadow:
         0 0 15px rgba(0, 0, 0, 0.2),
         0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+#txt-message.error {
+    color: rgb(179, 25, 58);
 }
 
 #submit-container {
@@ -301,7 +305,7 @@ hr {
     height: 80px;
     
     margin-top: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 2px;
 }
 
 form input[type="submit"] {
@@ -334,6 +338,7 @@ form input[type="submit"].error:disabled {
 }
 
 form input[type="submit"]:disabled {
+    color: black;
     backdrop-filter: blur(3px);
     background-color: rgba(244, 248, 255, 0.4);
     border-color: rgb(101, 103, 112, 0.4);
@@ -351,6 +356,21 @@ form input[type="submit"]:enabled:active {
     background-color: rgb(85, 88, 94);
 }
 
+#cancel-container {
+    width: var(--bottom-width);
+    margin-top: 2px;
+    margin-bottom: 6px;
+    
+    position: relative;
+    z-index: 2;
+}
+
+#cancel-container>button {
+    width: 100%;
+    height: 40px;
+    font-size: small;
+}
+
 #btn-download {
     width: 100%;
     margin: 10px;
@@ -359,7 +379,9 @@ form input[type="submit"]:enabled:active {
 #btn-download>button {
     width: 100%;
     height: 60px;
-    
+}
+
+button {
     border: 1px solid rgb(101, 103, 112);
     border-bottom-width: 3px;
     border-radius: 5px;
@@ -367,7 +389,13 @@ form input[type="submit"]:enabled:active {
     border-bottom-right-radius: 5px;
     
     font-size: large;
-    z-index: 1;
+    
+    user-select: none;
+    transition: opacity 800ms var(--exponential-out);
+}
+
+button:disabled {
+    opacity: 0.5
 }
 
 /*forrás: https://codepen.io/r34h87fh/pen/JjQbjK*/

@@ -25,19 +25,21 @@ window.onload = function() {
     let imgListBox = get('img-list-box')!;
     
     // bemenetes
-    let img1 = new ImageListWithInput(1, 'Referenciakép(ek) kiválasztása...').create(imgListBox);
-    let img2 = new ImageListWithInput(2, 'Elemzendő kép(ek) kiválasztása...').create(imgListBox);
+    let img1 = new ImageListWithInput(1, 'Referenciakép(ek) kiválasztása...').create(imgListBox) as ImageListWithInput;
+    let img2 = new ImageListWithInput(2, 'Elemzendő kép(ek) kiválasztása...').create(imgListBox) as ImageListWithInput;
+    let imgDesc = get('img-desc') as HTMLInputElement;
     
     // submit rész
-    let txtError = get('txt-error') as HTMLParagraphElement;
-    txtError.textContent = "..."
-    txtError.classList.add('invisible');
+    let txtMessage = get('txt-message') as HTMLParagraphElement;
+    txtMessage.textContent = "..."
+    txtMessage.classList.add('invisible');
     
     let loading = get('loading')!;
     let imgSubmit = get('form-submit') as HTMLInputElement;
     loading.classList.add('invisible');
+    let btnCancel = get('btn-cancel') as HTMLButtonElement;
     
-    let imageSearchResult: Array<any> | null;
+    let patternMatchResults: Array<any> = [];
     
     // eredmény rész
     let btnResults = new ArrowButton(-90); // lenyíló menühöz
@@ -66,17 +68,23 @@ window.onload = function() {
         img3.moveWithCursor(ev);
     }
     
+    let abortController: AbortController;
+    btnCancel.onclick = () => {
+        abortController?.abort();
+    }
+    
     uploadForm.onsubmit = async (ev: SubmitEvent) => {
         ev.preventDefault(); // nem valódi submit gomb haha
-        
-        let formData = new FormData(uploadForm);
+        abortController = new AbortController();
         
         // alapállapot
         imgSubmit.value = ''
         imgSubmit.disabled = true;
         imgSubmit.classList.remove('error');
         loading.classList.remove('invisible');
-        txtError.classList.add('invisible');
+        txtMessage.classList.add('invisible');
+        txtMessage.classList.remove('error');
+        btnCancel.disabled = false;
         
         throbberAnim?.cancel();
         throbberAnim = loading.animate([
@@ -87,68 +95,116 @@ window.onload = function() {
             easing: easings.exponential.out
         });
         
-        let ok = true;
+        let finished = false;
         try {
-            // adatok átadása, lekérése
-            let res = await fetch(
-                '/api/vision', {
-                    "method": "POST",
-                    "body": formData
-                }
-            );
-            const json = await res.json();
-            if (!res.ok) {
-                ok = false;
-                throw new Error(json.description);
+            let formData = new FormData();
+            
+            // kép 1
+            for (let img of img1.input.files ?? []) {
+                formData.append('img-input-1', img)
             }
-            ok = true;
-            btnResults.toggle(true);
-            if (json.data) {
-                imageSearchResult = json.data;
-                
-                let formImgs = formData.getAll('img-input-2');
-                img3.setUrls(<Array<File>>(formImgs));
-                
-                // animálja az értéket ha már meg van nyitva az eredmény menü
-                visitedResults = [];
-                if (btnResultsShow) {
-                    animateResults(imageSearchResult![img3.page]);
-                }
-                else {
-                    btnResultsShow = true;
-                    resultsToggle();
+            // leírás
+            formData.set('img-desc', imgDesc.value)
+            // kép 2 (egyenként mennek a fetch-ek, helyzetjelentés miatt)
+            let i = 0;
+            let img2Files = img2.input.files!;
+            do {
+                if (img2Files.length > 0) {
+                    let img = img2Files[i]!;
+                    formData.set('img-input-2', img); // hozzáadja az új képet
+                    
+                    let cutoffName = img.name.substring(0,31);
+                    if (img.name.length > 32) {
+                        cutoffName += "..."
+                        cutoffName += img.name.substring(img.name.lastIndexOf("."))
+                    }
+                    
+                    txtMessage.textContent = `${cutoffName} feldolgozása...`
+                    txtMessage.classList.remove('invisible');
                 }
                 
-                // letöltési link
-                let blob = new Blob([JSON.stringify(imageSearchResult, null, 2)], { type: "application/json" });
-                let blobUrl = window.URL.createObjectURL(blob);
-                btnDownload.href = blobUrl;
-                btnDownload.download = 'results.json';
-            }
-            if (imageSearchResult === null || imageSearchResult?.length === 0) {
-                btnResultsShow = false;
-                resultsToggle();
-            }
+                // adatok átadása, lekérése
+                let res = await fetch(
+                    '/api/vision', {
+                        "method": "POST",
+                        "body": formData,
+                        "signal": abortController.signal
+                    }
+                );
+                
+                const json = await res.json();
+                if (!res.ok) {
+                    throw new Error(json.description);
+                }
+                
+                if (json.data) {
+                    patternMatchResults.push(json.data);
+                }
+                
+                i++;
+            } while (i < img2Files?.length)
+            finished = true;
         }
         catch (error: any) {
-            console.log(error.message);
-            
-            errorAnim['tilt']?.cancel();
-            errorAnim['color']?.cancel();
-            
-            errorAnim['tilt'] = imgSubmit.animate([
-                { rotate: '4deg', offset: 0.0 },
-                { rotate: '0deg', offset: 1.0 }
-            ],
-            {
-                duration: errorAnimDuration,
-                easing: easings.bouncy.out
-            });
-            imgSubmit.classList.add('error');
-            txtError.textContent = error.message;
+            if (error.name != "AbortError") { // AbortError kihagyása, hibát dob, de nekem nem kell hibaként, hiszen csak félbeszakítjuk a feldolgozást
+                console.log(error.message);
+                
+                errorAnim['tilt']?.cancel();
+                errorAnim['color']?.cancel();
+                
+                errorAnim['tilt'] = imgSubmit.animate([
+                    { rotate: '4deg', offset: 0.0 },
+                    { rotate: '0deg', offset: 1.0 }
+                ],
+                {
+                    duration: errorAnimDuration,
+                    easing: easings.bouncy.out
+                });
+                imgSubmit.classList.add('error');
+                
+                txtMessage.classList.add('error');
+                txtMessage.textContent = error.message;
+                txtMessage.classList.remove('invisible');
+            }
+            else {
+                txtMessage.classList.add('invisible');
+            }
         }
         
-        txtError.classList.toggle('invisible', ok);
+        // ha van visszaadott érték egyáltalán
+        if (patternMatchResults.length > 0 && finished) {
+            
+            txtMessage.classList.remove('error');
+            txtMessage.textContent = "Feldolgozás kész!";
+            txtMessage.classList.remove('invisible');
+            
+            img3.setUrls(img2.input.files);
+            
+            btnResults.toggle(true);
+            
+            // animálja az értéket + leteker ha már meg van nyitva az eredmény menü
+            visitedResults = [];
+            if (btnResultsShow) {
+                animateResults(patternMatchResults![img3.page]);
+                resultsContainer.scrollIntoView({ behavior: "smooth" });
+            }
+            else {
+                btnResultsShow = true;
+                resultsToggle();
+            }
+            
+            // letöltési link
+            let blob = new Blob([JSON.stringify(patternMatchResults, null, 2)], { type: "application/json" });
+            let blobUrl = window.URL.createObjectURL(blob);
+            btnDownload.href = blobUrl;
+            btnDownload.download = 'results.json';
+        }
+        else {
+            btnResultsShow = false;
+            resultsToggle();
+        }
+        
+        btnCancel.disabled = true;
         throbberAnim?.cancel()
         throbberAnim = loading.animate([
             { transform: 'scale(0%)', offset: 1.0 }
@@ -197,12 +253,11 @@ window.onload = function() {
     
     // képek között mozgatáskor meghívja az animációt
     img3.container.addEventListener("flipped", () => {
-        let r = imageSearchResult![img3.page];
+        let r = patternMatchResults![img3.page];
         imgTitle.textContent = `${r.name}`
         animateResults(r);
     })
     
-    let resultsStyles = window.getComputedStyle(resultsBox);
     let resultsToggle = () => {
         
         btnResults.setDirection(btnResultsShow ? 90 : -90); // irányt vált; szintén megoldhattam volna CSS-el de mostmár így marad
@@ -230,7 +285,7 @@ window.onload = function() {
         
         if (btnResultsShow) {
             resultsBox.classList.remove('invisible');
-            let r = imageSearchResult![img3.page];
+            let r = patternMatchResults![img3.page];
             imgTitle.textContent = `${r.name}`;
             
             animateResults(r);
@@ -248,7 +303,7 @@ window.onload = function() {
     }
     
     btnResults.button.onclick = () => {
-        btnResultsShow = !btnResultsShow && imageSearchResult !== null; // kikapcsolva marad ha nincs adat
+        btnResultsShow = !btnResultsShow && patternMatchResults !== null; // kikapcsolva marad ha nincs adat
         resultsToggle();
     };
 }

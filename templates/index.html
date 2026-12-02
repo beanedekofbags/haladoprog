@@ -11,11 +11,11 @@
             <div class="row centered" id="img-list-box">
             </div>
             <div class="row centered">
-                <input name="img-desc" id="img-desc" type="text" placeholder="Írj ide leírást...">
+                <input name="img-desc" id="img-desc" type="text" placeholder="Írj ide leírást... (ajánlott)">
             </div>
             <div id="submit-area">
                 <div class="row centered">
-                    <p id="txt-error"></p>
+                    <p id="txt-message"></p>
                 </div>
                 <div class="row centered">
                     <div class="col" id="submit-container">
@@ -25,6 +25,11 @@
                             </div>
                         </div>
                         <input type="submit" id="form-submit" value="Beküldés">
+                    </div>
+                </div>
+                <div class="row centered">
+                    <div class="col" id="cancel-container">
+                        <button type="button" id="btn-cancel" disabled>Mégse</button>
                     </div>
                 </div>
             </div>
