@@ -9,7 +9,7 @@ model = "qwen3.5:4b"
 
 def patternMatchSingle(imgs_ref: list[ImageInput], img_trg: ImageInput, description: str):
 
-    setup_desc_yes = "First, see if there is a pattern in both the reference image (or images) and the target image that matches the description provided by the user. The description must match the patterns as closely as possible. It is possible that the description has no matches. Then, if both the reference image (or images) and the target image match the description, start matching them based on the description provided. Both the reference image (or images) and the target image need to contain a pattern that matches the description, otherwise, there is no match."
+    setup_desc_yes = "First, see if there is a pattern in both the reference image (or images) and the target image that matches the description provided by the user. It is possible that the description has no matches. Then, if both the reference image (or images) and the target image match the description, start matching them based on the description provided. Both the reference image (or images) and the target image need to contain a pattern that matches the description, otherwise, there is no match."
     user_desc_yes = f"The description is: \"{description}\"."
     setup_desc_no = "Try to find a common pattern between the reference images, or find a key pattern in the reference image if there is only one reference image. If both the reference image (or images) and the target image contain this pattern, start matching them based on this pattern."
     user_desc_no = ""

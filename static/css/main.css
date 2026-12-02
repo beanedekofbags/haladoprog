@@ -24,7 +24,8 @@ body * {
 /* valami köztes */
 @media screen and (max-width: 1800px) {
     :root {
-        --bottom-width: 80%;
+        --image-size: 400px;
+        --bottom-width: 70%;
     }
 }
 /* medium, elméletileg */
