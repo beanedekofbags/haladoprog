@@ -21,11 +21,17 @@ body * {
     font-weight: 400;
 }
 
+/* valami köztes */
+@media screen and (max-width: 1800px) {
+    :root {
+        --bottom-width: 80%;
+    }
+}
 /* medium, elméletileg */
 @media screen and (max-width: 980px) {
     :root {
         --image-size: 400px;
-        --image-size-small: 350px;
+        --image-size-small: 250px;
         --bottom-width: 80%;
     }
 }
