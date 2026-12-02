@@ -78,6 +78,7 @@ window.onload = function() {
         abortController = new AbortController();
         
         // alapállapot
+        patternMatchResults = []
         imgSubmit.value = ''
         imgSubmit.disabled = true;
         imgSubmit.classList.remove('error');
@@ -134,7 +135,9 @@ window.onload = function() {
                 
                 const json = await res.json();
                 if (!res.ok) {
-                    throw new Error(json.description);
+                    let error = new Error(json.description);
+                    error.name = "ApiError";
+                    throw error;
                 }
                 
                 if (json.data) {
@@ -148,7 +151,6 @@ window.onload = function() {
         catch (error: any) {
             if (error.name != "AbortError") { // AbortError kihagyása, hibát dob, de nekem nem kell hibaként, hiszen csak félbeszakítjuk a feldolgozást
                 console.log(error.message);
-                
                 errorAnim['tilt']?.cancel();
                 errorAnim['color']?.cancel();
                 
@@ -163,7 +165,7 @@ window.onload = function() {
                 imgSubmit.classList.add('error');
                 
                 txtMessage.classList.add('error');
-                txtMessage.textContent = error.message;
+                txtMessage.textContent = error.name === "ApiError" ? error.message : "Váratlan klienshiba lépett fel!";
                 txtMessage.classList.remove('invisible');
             }
             else {

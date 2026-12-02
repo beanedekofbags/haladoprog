@@ -470,6 +470,7 @@ button:disabled {
 #results-img-wrapper.imglist-container .img-wrapper-inner {
     width: var(--image-size-small);
     height: var(--image-size-small);
+    max-width: 100%;
 }
 
 #img-title {

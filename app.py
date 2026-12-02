@@ -28,6 +28,7 @@ def vision():
 
         print(img1)
         print(img2)
+        print(desc)
 
         if (not img1) or (not img2):
             return make_error(400, description='Nincsen megadva elegendő kép!')
@@ -49,7 +50,7 @@ def vision():
         return make_error(503, description='Hiba lépett fel az Ollama-hoz kapcsolódáskor!')
     except Exception as e:
         print(repr(e))
-        return make_error(500, description='Váratlan hiba lépett fel!')
+        return make_error(500, description='Váratlan szerverhiba lépett fel!')
 
     #teszt értékek
         
